@@ -151,22 +151,24 @@ const styles = StyleSheet.create({
     backgroundColor: "#EEF2FF",
   },
   scrollContainer: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 24,
-  },
+
+  flexGrow: 1,
+
+  justifyContent: "center",
+
+  paddingHorizontal: 16,
+
+  paddingTop: 8,
+
+  paddingBottom: 16,
+
+},
   phoneCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 32,
-    paddingHorizontal: 24,
-    paddingVertical: 30,
-    shadowColor: "#1F2A44",
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
-  },
+
+  paddingHorizontal: 8,
+
+  paddingVertical: 8,
+},
   backButton: {
     width: 46,
     height: 46,

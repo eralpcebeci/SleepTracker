@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import { loginUser } from "../src/services/authService";
+import { setCurrentUserId } from "../src/services/sessionService";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -34,9 +35,14 @@ export default function LoginScreen() {
       }
 
       console.log("Giriş başarılı:", user);
-      Alert.alert("Başarılı", "Giriş yapıldı.");
 
-      router.push("/dashboard");
+    Alert.alert("Başarılı", "Giriş yapıldı.");
+
+
+
+    await setCurrentUserId(user.id);
+
+router.replace("/dashboard");
     } catch (error) {
       console.log("Giriş hatası:", error);
       Alert.alert("Hata", "Giriş yapılırken bir sorun oluştu.");
@@ -112,22 +118,24 @@ const styles = StyleSheet.create({
     backgroundColor: "#EEF2FF",
   },
   scrollContainer: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 24,
-  },
+
+  flexGrow: 1,
+
+  justifyContent: "center",
+
+  paddingHorizontal: 16,
+
+  paddingTop: 8,
+
+  paddingBottom: 16,
+
+},
   phoneCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 32,
-    paddingHorizontal: 24,
-    paddingVertical: 32,
-    shadowColor: "#1F2A44",
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
-  },
+
+  paddingHorizontal: 8,
+
+  paddingVertical: 8,
+},
   logoBox: {
     width: 86,
     height: 86,
@@ -136,7 +144,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 22,
   },
   logoText: {
     color: "#FFFFFF",
@@ -159,8 +167,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   formArea: {
-    marginTop: 6,
-  },
+
+  marginTop: 10,
+
+  backgroundColor: "#FFFFFF",
+
+  borderRadius: 28,
+
+  padding: 20,
+
+  shadowColor: "#1F2A44",
+
+  shadowOpacity: 0.08,
+
+  shadowRadius: 20,
+
+  shadowOffset: { width: 0, height: 8 },
+
+  elevation: 4,
+
+},
   label: {
     fontSize: 15,
     fontWeight: "700",
