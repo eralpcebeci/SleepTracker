@@ -21,47 +21,85 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState("");
   const [sleepGoal, setSleepGoal] = useState("");
 
-  const handleRegister = async () => {
-    try {
-      if (!fullName || !email || !password || !sleepGoal) {
-        Alert.alert("Eksik bilgi", "Lütfen tüm alanları doldurunuz.");
-        return;
-      }
+ const handleRegister = async () => {
 
-      const parsedSleepGoal = Number(sleepGoal);
+  try {
 
-      if (isNaN(parsedSleepGoal)) {
-        Alert.alert("Geçersiz değer", "Günlük uyku hedefi sayısal bir değer olmalıdır.");
-        return;
-      }
+    if (!fullName || !email || !password || !sleepGoal) {
 
-      const userId = await registerUser(
-        fullName,
-        email,
-        password,
-        parsedSleepGoal
+      Alert.alert("Eksik bilgi", "Lütfen tüm alanları doldurunuz.");
+
+      return;
+
+    }
+
+    const parsedSleepGoal = Number(sleepGoal);
+
+    if (isNaN(parsedSleepGoal)) {
+
+      Alert.alert(
+
+        "Geçersiz değer",
+
+        "Günlük uyku hedefi sayısal bir değer olmalıdır."
+
       );
 
-      console.log("Kullanıcı oluşturuldu:", userId);
-      Alert.alert("Başarılı", "Hesabınız oluşturuldu.");
+      return;
 
-      router.push("/dashboard");
-    } catch (error: any) {
-      console.log("Kayıt hatası:", error);
-
-      const errorMessage = String(error?.message || error);
-
-      if (errorMessage.includes("UNIQUE constraint failed: users.email")) {
-        Alert.alert(
-          "Kayıt Hatası",
-          "Bu e-posta adresi ile daha önce kayıt oluşturulmuş."
-        );
-        return;
-      }
-
-      Alert.alert("Hata", "Kayıt oluşturulurken bir sorun oluştu.");
     }
-  };
+
+    const result = await registerUser(
+
+      fullName,
+
+      email,
+
+      password,
+
+      parsedSleepGoal
+
+    );
+
+    console.log("Kayıt sonucu:", result);
+
+    if (result.requiresVerification) {
+
+      router.replace({
+
+        pathname: "/verify-login" as any,
+
+        params: {
+
+          userId: String(result.userId),
+
+          email: result.email,
+
+        },
+
+      });
+
+      return;
+
+    }
+
+    Alert.alert("Hata", "Beklenmeyen kayıt yanıtı alındı.");
+
+  } catch (error: any) {
+
+    console.log("Kayıt hatası:", error);
+
+    Alert.alert(
+
+      "Kayıt Hatası",
+
+      error.message || "Kayıt oluşturulurken bir sorun oluştu."
+
+    );
+
+  }
+
+};
 
   return (
     <KeyboardAvoidingView

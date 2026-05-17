@@ -59,7 +59,9 @@ export default function AddSleepScreen() {
   const [sleepEnd, setSleepEnd] = useState<Date | null>(null);
 
   const [note, setNote] = useState("");
+  const [city, setCity] = useState("");
 
+  const [sleepLocation, setSleepLocation] = useState("");
   const [pickerType, setPickerType] = useState<"start" | "end" | null>(null);
 
   const formatTime = (date: Date | null) => {
@@ -202,21 +204,25 @@ if (!userId) {
 
       const recordId = await createSleepRecord(
 
-        userId,
+  userId,
 
-        sleepStartText,
+  sleepStartText,
 
-        sleepEndText,
+  sleepEndText,
 
-        durationMinutes,
+  durationMinutes,
 
-        qualityScore,
+  qualityScore,
 
-        energyLevel,
+  energyLevel,
 
-        note
+  note,
 
-      );
+  city,
+
+  sleepLocation
+
+);
 
       console.log("Uyku kaydı oluşturuldu:", recordId);
 
@@ -226,15 +232,17 @@ if (!userId) {
 
         params: {
 
-          durationMinutes: String(durationMinutes),
+  id: String(recordId),
 
-          qualityScore: String(qualityScore),
+  durationMinutes: String(durationMinutes),
 
-          energyLevel: String(energyLevel),
+  qualityScore: String(qualityScore),
 
-          note: note || "",
+  energyLevel: String(energyLevel),
 
-        },
+  note: note || "",
+
+},
 
       });
 
@@ -333,6 +341,39 @@ if (!userId) {
               </Text>
 
             </TouchableOpacity>
+
+
+            <Text style={styles.label}>Şehir</Text>
+
+<TextInput
+
+  placeholder="Örn: Trabzon"
+
+  placeholderTextColor="#A0A7B5"
+
+  style={styles.input}
+
+  value={city}
+
+  onChangeText={setCity}
+
+/>
+
+<Text style={styles.label}>Yatılan Yer</Text>
+
+<TextInput
+
+  placeholder="Örn: Ev, yurt, otel"
+
+  placeholderTextColor="#A0A7B5"
+
+  style={styles.input}
+
+  value={sleepLocation}
+
+  onChangeText={setSleepLocation}
+
+/>
 
             <Text style={styles.label}>Uyku Notu</Text>
 

@@ -22,11 +22,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { formatDuration } from "../src/utils/sleepCalculations";
 
+import { getSleepRecordById } from "../src/services/sleepService";
+
 export default function ResultScreen() {
 
   const scaleAnim = useState(new Animated.Value(0.8))[0];
 
   const opacityAnim = useState(new Animated.Value(0))[0];
+
+  const [recordDetail, setRecordDetail] = useState<any>(null);
+
+
 
   useEffect(() => {
 
@@ -67,6 +73,22 @@ export default function ResultScreen() {
     note?: string;
 
   }>();
+
+  useEffect(() => {
+
+  const fetchRecordDetail = async () => {
+
+    if (!id) return;
+
+    const detail = await getSleepRecordById(Number(id));
+
+    setRecordDetail(detail);
+
+  };
+
+  fetchRecordDetail();
+
+}, [id]);
 
   const duration = Number(durationMinutes || 0);
 
@@ -224,6 +246,59 @@ SleepTrack ile oluşturuldu.`;
             </Text>
 
           </View>
+
+              {recordDetail ? (
+
+  <View style={styles.infoCard}>
+
+    <Text style={styles.cardTitle}>Ortam ve Hava Bilgisi</Text>
+
+    <Text style={styles.metaText}>
+
+      Şehir: {recordDetail.city || "Belirtilmedi"}
+
+    </Text>
+
+    <Text style={styles.metaText}>
+
+      Yatılan Yer: {recordDetail.sleep_location || "Belirtilmedi"}
+
+    </Text>
+
+    <Text style={styles.metaText}>
+
+      Hava:{" "}
+
+      {recordDetail.weather_temperature
+
+        ? `${recordDetail.weather_temperature}°C`
+
+        : "Alınamadı"}
+
+    </Text>
+
+    <Text style={styles.metaText}>
+
+      Durum: {recordDetail.weather_condition || "Alınamadı"}
+
+    </Text>
+
+  </View>
+
+) : null}
+
+{recordDetail?.ai_comment ? (
+
+  <View style={styles.infoCard}>
+
+    <Text style={styles.cardTitle}>AI Uyku Yorumu</Text>
+
+    <Text style={styles.cardDescription}>{recordDetail.ai_comment}</Text>
+
+  </View>
+
+) : null}
+          
 
           <View style={styles.infoCard}>
 
@@ -548,6 +623,17 @@ editButtonText: {
     lineHeight: 22,
 
   },
+  metaText: {
+
+  fontSize: 15,
+
+  color: "#6B7280",
+
+  lineHeight: 24,
+
+  fontWeight: "600",
+
+},
 
   badgeRow: {
 

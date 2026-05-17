@@ -44,6 +44,22 @@ export default function RootLayout() {
 
   }
 
-  return <Stack screenOptions={{ headerShown: false, animation: "none" }} />;
+  return (
+
+    <Stack
+
+      screenOptions={{
+
+        headerShown: false,
+
+        animation: "none",
+
+        gestureEnabled: false,
+
+      }}
+
+    />
+
+  );
 
 }

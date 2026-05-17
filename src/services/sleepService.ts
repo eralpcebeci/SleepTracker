@@ -1,6 +1,4 @@
-import { getDb } from "../database/database";
-
-// Yeni uyku kaydı oluştur
+const API_URL = "http://192.168.110.37:5000";
 
 export async function createSleepRecord(
 
@@ -16,21 +14,25 @@ export async function createSleepRecord(
 
   energyLevel: string,
 
-  note?: string
+  note?: string,
+
+  city?: string,
+
+  sleepLocation?: string
 
 ) {
 
-  const db = await getDb();
+  const response = await fetch(`${API_URL}/sleep-records`, {
 
-  const result = await db.runAsync(
+    method: "POST",
 
-    `INSERT INTO sleep_records 
+    headers: {
 
-    (user_id, sleep_start, sleep_end, duration_minutes, quality_score, energy_level, note, created_at)
+      "Content-Type": "application/json",
 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    },
 
-    [
+    body: JSON.stringify({
 
       userId,
 
@@ -44,65 +46,69 @@ export async function createSleepRecord(
 
       energyLevel,
 
-      note || "",
+      note,
 
-      new Date().toISOString(),
+      city,
 
-    ]
+      sleepLocation,
 
-  );
+    }),
 
-  return result.lastInsertRowId;
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+
+    throw new Error(data.error || "Uyku kaydı oluşturulamadı.");
+
+  }
+
+  return data.id;
 
 }
-
-// Son uyku kaydını getir
 
 export async function getLastSleepRecord(userId: number) {
 
-  const db = await getDb();
+  const response = await fetch(
 
-  const result = await db.getFirstAsync(
-
-    `SELECT * FROM sleep_records 
-
-     WHERE user_id = ? 
-
-     ORDER BY created_at DESC 
-
-     LIMIT 1`,
-
-    [userId]
+    `${API_URL}/sleep-records/last/${userId}`
 
   );
 
-  return result;
+  const data = await response.json();
+
+  return data;
 
 }
-
-// Tüm kayıtları getir (ileride lazım olacak - history için)
 
 export async function getAllSleepRecords(userId: number) {
 
-  const db = await getDb();
+  const response = await fetch(
 
-  const result = await db.getAllAsync(
-
-    `SELECT * FROM sleep_records 
-
-     WHERE user_id = ? 
-
-     ORDER BY created_at DESC`,
-
-    [userId]
+    `${API_URL}/sleep-records/user/${userId}`
 
   );
 
-  return result;
+  const data = await response.json();
+
+  return data;
 
 }
 
-// Uyku kaydını güncelle
+export async function getSleepRecordById(recordId: number) {
+
+  const response = await fetch(
+
+    `${API_URL}/sleep-records/${recordId}`
+
+  );
+
+  const data = await response.json();
+
+  return data;
+
+}
 
 export async function updateSleepRecord(
 
@@ -122,128 +128,92 @@ export async function updateSleepRecord(
 
 ) {
 
-  const db = await getDb();
+  const response = await fetch(
 
-  await db.runAsync(
+    `${API_URL}/sleep-records/${recordId}`,
 
-    `UPDATE sleep_records
+    {
 
-     SET sleep_start = ?,
+      method: "PUT",
 
-         sleep_end = ?,
+      headers: {
 
-         duration_minutes = ?,
+        "Content-Type": "application/json",
 
-         quality_score = ?,
+      },
 
-         energy_level = ?,
+      body: JSON.stringify({
 
-         note = ?
+        sleepStart,
 
-     WHERE id = ?`,
+        sleepEnd,
 
-    [
+        durationMinutes,
 
-      sleepStart,
+        qualityScore,
 
-      sleepEnd,
+        energyLevel,
 
-      durationMinutes,
+        note,
 
-      qualityScore,
+      }),
 
-      energyLevel,
-
-      note || "",
-
-      recordId,
-
-    ]
+    }
 
   );
 
-}
+  const data = await response.json();
 
-// Tek uyku kaydını getir
+  if (!response.ok) {
 
-export async function getSleepRecordById(recordId: number) {
+    throw new Error(data.error || "Kayıt güncellenemedi.");
 
-  const db = await getDb();
+  }
 
-  const result = await db.getFirstAsync(
-
-    `SELECT * FROM sleep_records
-
-     WHERE id = ?
-
-     LIMIT 1`,
-
-    [recordId]
-
-  );
-
-  return result;
+  return data;
 
 }
-
-// Uyku kaydını sil
 
 export async function deleteSleepRecord(recordId: number) {
 
-  const db = await getDb();
+  const response = await fetch(
 
-  await db.runAsync(
+    `${API_URL}/sleep-records/${recordId}`,
 
-    `DELETE FROM sleep_records WHERE id = ?`,
+    {
 
-    [recordId]
+      method: "DELETE",
+
+    }
 
   );
 
-}
+  if (!response.ok) {
 
-// Belirli bir gündeki toplam uyku süresini getir
+    throw new Error("Kayıt silinemedi.");
+
+  }
+
+  return true;
+
+}
 
 export async function getTotalSleepMinutesByDate(
 
   userId: number,
 
-  dateKey: string,
-
-  excludeRecordId?: number
+  date: string
 
 ) {
 
-  const db = await getDb();
+  const response = await fetch(
 
-  let query = `
-
-    SELECT duration_minutes FROM sleep_records
-
-    WHERE user_id = ?
-
-    AND date(created_at) = date(?)
-
-  `;
-
-  const params: any[] = [userId, dateKey];
-
-  if (excludeRecordId) {
-
-    query += ` AND id != ?`;
-
-    params.push(excludeRecordId);
-
-  }
-
-  const records: any[] = await db.getAllAsync(query, params);
-
-  return records.reduce(
-
-    (sum, item) => sum + Number(item.duration_minutes || 0),
-
-    0
+    `${API_URL}/sleep-records/total/${userId}/${date}`
 
   );
+
+  const data = await response.json();
+
+  return data.totalMinutes || 0;
 
 }

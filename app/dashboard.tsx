@@ -220,7 +220,7 @@ export default function DashboardScreen() {
 
             style={styles.addButton}
 
-            onPress={() => router.push("/add-sleep" as any)}
+            onPress={() => router.replace("/add-sleep" as any)}
 
           >
 

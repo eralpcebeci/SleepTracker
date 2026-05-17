@@ -19,8 +19,6 @@ import {
 
   View,
 } from "react-native";
-import { getCurrentUserId } from "../src/services/sessionService";
-import { getTotalSleepMinutesByDate } from "../src/services/sleepService";
 
 import DateTimePicker, {
   DateTimePickerEvent,
@@ -32,9 +30,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { LinearGradient } from "expo-linear-gradient";
 
+import { getCurrentUserId } from "../src/services/sessionService";
+
 import {
   getSleepRecordById,
-
+  getTotalSleepMinutesByDate,
   updateSleepRecord,
 } from "../src/services/sleepService";
 
@@ -59,6 +59,8 @@ export default function EditSleepScreen() {
   const [note, setNote] = useState("");
 
   const [pickerType, setPickerType] = useState<"start" | "end" | null>(null);
+
+  const [tempPickerValue, setTempPickerValue] = useState<Date>(new Date());
 
   const [loading, setLoading] = useState(true);
 
@@ -96,27 +98,39 @@ export default function EditSleepScreen() {
 
     const loadRecord = async () => {
 
-      const record = await getSleepRecordById(Number(id));
+      try {
 
-      if (!record) {
+        const record = await getSleepRecordById(Number(id));
 
-        Alert.alert("Hata", "Kayıt bulunamadı.");
+        if (!record) {
+
+          Alert.alert("Hata", "Kayıt bulunamadı.");
+
+          router.back();
+
+          return;
+
+        }
+
+        setSleepStart(toDateFromTime(record.sleep_start));
+
+        setSleepEnd(toDateFromTime(record.sleep_end));
+
+        setNote(record.note || "");
+
+      } catch (error) {
+
+        console.log("Kayıt yükleme hatası:", error);
+
+        Alert.alert("Hata", "Kayıt yüklenirken bir sorun oluştu.");
 
         router.back();
 
-        return;
+      } finally {
+
+        setLoading(false);
 
       }
-
-      const item: any = record;
-
-      setSleepStart(toDateFromTime(item.sleep_start));
-
-      setSleepEnd(toDateFromTime(item.sleep_end));
-
-      setNote(item.note || "");
-
-      setLoading(false);
 
     };
 
@@ -142,14 +156,6 @@ export default function EditSleepScreen() {
 
   const energyLevel = qualityScore > 0 ? getEnergyLevel(qualityScore) : "";
 
-  const pickerValue =
-
-    pickerType === "start"
-
-      ? sleepStart || new Date()
-
-      : sleepEnd || new Date();
-
   const handlePickerChange = (
 
     event: DateTimePickerEvent,
@@ -160,75 +166,125 @@ export default function EditSleepScreen() {
 
     if (!selectedDate) return;
 
+    setTempPickerValue(new Date(selectedDate));
+
+  };
+
+  const handleConfirmPicker = () => {
+
     if (pickerType === "start") {
 
-      setSleepStart(selectedDate);
+      setSleepStart(tempPickerValue);
 
     }
 
     if (pickerType === "end") {
 
-      setSleepEnd(selectedDate);
+      setSleepEnd(tempPickerValue);
 
     }
+
+    setPickerType(null);
 
   };
 
   const handleSave = async () => {
 
-    if (!sleepStart || !sleepEnd) {
+    try {
 
-      Alert.alert("Eksik bilgi", "Lütfen yatış ve kalkış saatini seçiniz.");
+      if (!sleepStart || !sleepEnd) {
 
-      return;
+        Alert.alert("Eksik bilgi", "Lütfen yatış ve kalkış saatini seçiniz.");
+
+        return;
+
+      }
+
+      if (durationMinutes <= 0) {
+
+        Alert.alert("Geçersiz kayıt", "Uyku süresi hesaplanamadı.");
+
+        return;
+
+      }
+
+      if (durationMinutes > 24 * 60) {
+
+        Alert.alert(
+
+          "Geçersiz kayıt",
+
+          "Tek bir uyku kaydı 24 saati geçemez."
+
+        );
+
+        return;
+
+      }
+
+      const userId = getCurrentUserId();
+
+      if (!userId) {
+
+        router.replace("/" as any);
+
+        return;
+
+      }
+
+      const todayKey = new Date().toISOString().split("T")[0];
+
+      const existingMinutes = await getTotalSleepMinutesByDate(
+
+        userId,
+
+        todayKey
+
+      );
+
+      if (existingMinutes + durationMinutes > 24 * 60) {
+
+        Alert.alert(
+
+          "Geçersiz kayıt",
+
+          "Aynı gün içinde toplam uyku süresi 24 saati geçemez."
+
+        );
+
+        return;
+
+      }
+
+      await updateSleepRecord(
+
+        Number(id),
+
+        sleepStartText,
+
+        sleepEndText,
+
+        durationMinutes,
+
+        qualityScore,
+
+        energyLevel,
+
+        note
+
+      );
+
+      Alert.alert("Başarılı", "Uyku kaydı güncellendi.");
+
+      router.replace("/history" as any);
+
+    } catch (error) {
+
+      console.log("Güncelleme hatası:", error);
+
+      Alert.alert("Hata", "Uyku kaydı güncellenirken bir sorun oluştu.");
 
     }
-
-
-const userId = getCurrentUserId();
-
-if (!userId) {
-
-  router.replace("/" as any);
-
-  return;
-
-}
-
-const todayKey = new Date().toISOString().split("T")[0];
-
-const existingMinutes = await getTotalSleepMinutesByDate(
-
-  userId,
-
-  todayKey,
-
-  Number(id)
-
-);
-
-
-    await updateSleepRecord(
-
-      Number(id),
-
-      sleepStartText,
-
-      sleepEndText,
-
-      durationMinutes,
-
-      qualityScore,
-
-      energyLevel,
-
-      note
-
-    );
-
-    Alert.alert("Başarılı", "Uyku kaydı güncellendi.");
-
-    router.replace("/history" as any);
 
   };
 
@@ -280,7 +336,13 @@ const existingMinutes = await getTotalSleepMinutesByDate(
 
           style={styles.timeButton}
 
-          onPress={() => setPickerType("start")}
+          onPress={() => {
+
+            setTempPickerValue(sleepStart || new Date());
+
+            setPickerType("start");
+
+          }}
 
         >
 
@@ -294,7 +356,13 @@ const existingMinutes = await getTotalSleepMinutesByDate(
 
           style={styles.timeButton}
 
-          onPress={() => setPickerType("end")}
+          onPress={() => {
+
+            setTempPickerValue(sleepEnd || new Date());
+
+            setPickerType("end");
+
+          }}
 
         >
 
@@ -384,7 +452,7 @@ const existingMinutes = await getTotalSleepMinutesByDate(
 
             <View style={styles.modalHeader}>
 
-              <TouchableOpacity onPress={() => setPickerType(null)}>
+              <TouchableOpacity onPress={handleConfirmPicker}>
 
                 <Text style={styles.modalDone}>Tamam</Text>
 
@@ -396,7 +464,7 @@ const existingMinutes = await getTotalSleepMinutesByDate(
 
               <DateTimePicker
 
-                value={pickerValue}
+                value={tempPickerValue}
 
                 mode="time"
 
